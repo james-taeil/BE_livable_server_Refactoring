@@ -1,0 +1,32 @@
+# Test-only values. No developer secrets or network credentials are required.
+spring:
+  datasource:
+    generate-unique-name: true
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    properties:
+      hibernate:
+        show_sql: true
+        format_sql: true
+  mvc:
+    pathmatch:
+      matching-strategy: ant_path_matcher
+  quartz:
+    job-store-type: memory
+    auto-startup: false
+
+jwt:
+  secret: test-only-signing-key-at-least-32-bytes-long-never-use-in-production
+
+cloud:
+  aws:
+    credentials:
+      accessKey: test-only-access-key
+      secretKey: test-only-secret-key
+    region:
+      static: ap-northeast-2
+    s3:
+      bucket: test-only-bucket
+    stack:
+      auto: false

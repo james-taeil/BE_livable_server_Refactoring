@@ -180,3 +180,54 @@ $ java -jar ./build/libs/server-0.0.1-SNAPSHOT.jar
 </div>
 
 
+
+## 리팩토링 개발 환경과 테스트
+
+JDK 11로 실행합니다. Windows에서는 `./gradlew` 대신 `.\gradlew.bat`을 사용합니다.
+
+### 기본 검증 (Docker 불필요)
+
+```bash
+./gradlew clean build
+```
+
+기존 단위·컨트롤러·H2 저장소 테스트와 전체 애플리케이션 시작 테스트를 실행합니다.
+Gradle에서 `test` 프로필을 지정하고 `src/test/resources/application-test.yml`의 테스트 전용 값을 사용하므로,
+개인 `test.properties`, 운영 JWT 비밀값 또는 AWS 키를 준비하지 않아도 됩니다.
+공통 `src/main/resources/application.yml`은 그대로 읽고, 테스트 프로필이 필요한 값만 덮어씁니다.
+테스트 중 Quartz 작업은 시작하지 않습니다. H2 테스트는 MySQL 네이티브 쿼리의 검증을 대신하지 않습니다.
+
+### MySQL 통합 테스트 (Docker 필요)
+
+Docker Desktop 등 Docker 호환 엔진을 먼저 실행합니다. 처음에는 MySQL 이미지를 내려받을 네트워크 연결도 필요합니다.
+
+```bash
+./gradlew mysqlTest
+# 배포 전 전체 검증
+./gradlew clean build mysqlTest
+```
+
+Testcontainers가 프로젝트 문서에 명시된 MySQL 8.0.34를 임시 포트·DB로 실행하고 종료 후 정리합니다.
+운영 DB에는 연결하지 않습니다. 스키마 생성과 엔티티 저장·조회, 감사 날짜, MySQL 날짜 함수,
+기존 리뷰 캘린더 네이티브 쿼리 실행을 확인합니다. 회원별 조회 분리는 후속 버그 수정 테스트에서 검증합니다.
+`mysql` 태그는 기본 `test`에서 제외하고 `mysqlTest`에서 실행합니다.
+Docker가 없으면 `mysqlTest`는 실패합니다. 건너뛴 테스트를 성공으로 표시하지 않습니다.
+결과는 `build/reports/tests/test/`와 `build/reports/tests/mysqlTest/`에서 각각 확인합니다.
+
+### 로컬 실행 설정 예제
+
+`src/main/resources/application-example.yml`은 명시적으로 `example` 프로필을 선택할 때만 적용됩니다.
+DB 스키마가 준비된 개발 전용 MySQL과 아래 환경변수를 설정한 뒤 실행합니다.
+
+- `DB_URL` (기본: `jdbc:mysql://localhost:3306/livable?serverTimezone=Asia/Seoul&characterEncoding=UTF-8`)
+- `DB_USERNAME` (기본: `livable`), `DB_PASSWORD`
+- `JWT_SECRET` (최소 32바이트 이상의 개발 전용 키)
+- `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_S3_BUCKET`, `AWS_REGION` (기본: `ap-northeast-2`)
+
+```bash
+./gradlew bootRun --args='--spring.profiles.active=example'
+```
+
+이 예제는 DB 구조를 자동 변경하지 않으며(`ddl-auto: validate`), Quartz 실행을 중지합니다.
+S3를 사용하는 API에는 실제 개발용 S3 권한·버킷이 필요합니다.
+예제 파일에 실제 비밀값을 적지 마세요. 운영 `dev`·`prod` 설정과 배포 워크플로는 변경하지 않습니다.

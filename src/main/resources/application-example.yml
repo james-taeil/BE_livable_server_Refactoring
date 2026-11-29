@@ -1,0 +1,31 @@
+# Local example only: set --spring.profiles.active=example explicitly.
+# Supply real credentials through environment variables; never commit them.
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3306/livable?serverTimezone=Asia/Seoul&characterEncoding=UTF-8}
+    username: ${DB_USERNAME:livable}
+    password: ${DB_PASSWORD}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+  mvc:
+    pathmatch:
+      matching-strategy: ant_path_matcher
+  quartz:
+    job-store-type: memory
+    auto-startup: false
+
+jwt:
+  secret: ${JWT_SECRET}
+
+cloud:
+  aws:
+    credentials:
+      accessKey: ${AWS_ACCESS_KEY_ID}
+      secretKey: ${AWS_SECRET_ACCESS_KEY}
+    region:
+      static: ${AWS_REGION:ap-northeast-2}
+    s3:
+      bucket: ${AWS_S3_BUCKET}
+    stack:
+      auto: false
