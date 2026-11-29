@@ -100,6 +100,9 @@ dependencies {
     annotationProcessor 'org.projectlombok:lombok'
     annotationProcessor "com.querydsl:querydsl-apt:${queryDslVersion}"
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testImplementation enforcedPlatform('org.testcontainers:testcontainers-bom:1.21.4')
+    testImplementation 'org.testcontainers:junit-jupiter'
+    testImplementation 'org.testcontainers:mysql'
     testImplementation 'org.springframework.restdocs:spring-restdocs-mockmvc'
     testImplementation 'org.mockito:mockito-inline:3.6.0'
     implementation 'com.google.zxing:core:3.5.2'
@@ -117,11 +120,14 @@ dependencies {
 
 test {
     systemProperty 'user.timezone', 'Asia/Seoul'
+    systemProperty 'spring.profiles.active', 'test'
 }
 
 tasks.named('test') {
     outputs.dir snippetsDir
-    useJUnitPlatform()
+    useJUnitPlatform {
+        excludeTags 'mysql'
+    }
     finalizedBy jacocoTestReport
 }
 
@@ -153,3 +159,17 @@ compileQuerydsl {
     options.annotationProcessorPath = configurations.querydsl
 }
 /* QueryDSL setting end */
+
+// Requires Docker. Never silently skip database integration checks.
+tasks.register('mysqlTest', Test) {
+    description = 'Runs MySQL integration tests using Testcontainers (requires Docker).'
+    group = 'verification'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    systemProperty 'user.timezone', 'Asia/Seoul'
+    systemProperty 'spring.profiles.active', 'test'
+    useJUnitPlatform {
+        includeTags 'mysql'
+    }
+    shouldRunAfter tasks.named('test')
+}
